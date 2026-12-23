@@ -22,7 +22,7 @@ jobs:
           node-version: '20'
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -31,19 +31,47 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/index.html
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.sayl.media",
+            "appName": "Sayl",
+            "webDir": "www"
+          }
+          EOF
 
       - name: Initialize Capacitor Android project
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init Sayl com.sayl.media --web-dir=www
           npx cap add android
           npx cap sync android
+
+      - name: Enforce Java 17 compatibility in Gradle
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = "android/capacitor-cordova-android-plugins/build.gradle";
+            if (fs.existsSync(path)) {
+              let txt = fs.readFileSync(path, "utf8");
+              txt = txt.replace(/JavaVersion\.VERSION_21/g, "JavaVersion.VERSION_17");
+              fs.writeFileSync(path, txt);
+            }
+          '
+          cat << 'EOF' >> android/app/build.gradle
+
+          android {
+            compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+            }
+          }
+          EOF
 
       - name: Build debug APK
         run: |
           cd android
-          ./gradlew assembleDebug
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
