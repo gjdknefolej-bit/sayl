@@ -42,36 +42,36 @@ jobs:
       - name: Initialize Capacitor Android project
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap add android
           npx cap sync android
 
-      - name: Enforce Java 17 compatibility in Gradle
+      - name: Configure Java 17 toolchain
         run: |
+          echo "org.gradle.java.home=${JAVA_HOME}" >> android/gradle.properties
           node -e '
             const fs = require("fs");
-            const path = "android/capacitor-cordova-android-plugins/build.gradle";
-            if (fs.existsSync(path)) {
-              let txt = fs.readFileSync(path, "utf8");
-              txt = txt.replace(/JavaVersion\.VERSION_21/g, "JavaVersion.VERSION_17");
-              fs.writeFileSync(path, txt);
+            const targets = [
+              "android/app/build.gradle",
+              "android/capacitor-cordova-android-plugins/build.gradle",
+              "node_modules/@capacitor/android/capacitor/build.gradle"
+            ];
+            for (const p of targets) {
+              if (fs.existsSync(p)) {
+                let txt = fs.readFileSync(p, "utf8");
+                txt = txt.replace(/JavaVersion\.VERSION_21/g, "JavaVersion.VERSION_17");
+                txt = txt.replace(/sourceCompatibility\s+JavaVersion\.VERSION_\d+/g, "sourceCompatibility JavaVersion.VERSION_17");
+                txt = txt.replace(/targetCompatibility\s+JavaVersion\.VERSION_\d+/g, "targetCompatibility JavaVersion.VERSION_17");
+                fs.writeFileSync(p, txt);
+              }
             }
           '
-          cat << 'EOF' >> android/app/build.gradle
-
-          android {
-            compileOptions {
-              sourceCompatibility JavaVersion.VERSION_17
-              targetCompatibility JavaVersion.VERSION_17
-            }
-          }
-          EOF
 
       - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
