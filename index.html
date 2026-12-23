@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>موجة — وسائط ومقاطع يوتيوب</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Cairo', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Cairo', system-ui, sans-serif; background: #090d16; color: #f8fafc; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 selection:bg-emerald-500/30">
+  <!-- شريط علوي جذاب مع علامة التحميل -->
+  <header class="sticky top-0 z-30 bg-[#090d16]/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <!-- علامة التحميل -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-black tracking-tight">موجة <span class="text-emerald-400">PRO</span></h1>
+          <p id="quotaSubtitle" class="text-[11px] text-slate-400">جاري التحقق من الفترة المجانية...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-extrabold tabular-nums">
+          الرصيد: <span id="creditsBadge" class="text-emerald-400">0</span>
+        </div>
+        <button id="watchAdTopBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black cursor-pointer transition">
+          +2 إعلان
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-5 space-y-6">
+    <!-- بطاقة التحميل السريع -->
+    <section class="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/60 border border-slate-800 p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            إعلان واحد = تحميل فيديوهين
+          </span>
+          <h2 class="text-base font-extrabold mt-2">تحميل سريع بالرابط</h2>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <input id="mediaUrlInput" type="url" placeholder="الصق رابط المقطع أو الصورة هنا..." class="flex-1 bg-slate-950/80 border border-slate-700 focus:border-emerald-500 rounded-2xl px-4 py-3 text-sm text-white outline-none" />
+        <button id="requestDownloadBtn" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm cursor-pointer transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" />
+          </svg>
+          <span>تحميل</span>
+        </button>
+      </div>
+
+      <div id="statusBanner" class="text-xs text-slate-300 bg-slate-950/60 border border-slate-800 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <span id="statusText">جاهز للاستخدام.</span>
+        <button id="openAdModalBtn" type="button" class="text-amber-300 font-bold hover:underline cursor-pointer shrink-0">شاهد إعلان</button>
+      </div>
+    </section>
+
+    <!-- تبويب مقاطع يوتيوب داخل التطبيق -->
+    <section id="youtubeTab" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <span>مقاطع يوتيوب داخل التطبيق</span>
+        </h3>
+        <span class="text-xs text-slate-400">مشغّل رسمي</span>
+      </div>
+
+      <!-- المشغّل النشط -->
+      <div class="rounded-3xl overflow-hidden bg-slate-900 border border-slate-800 shadow-lg">
+        <div class="aspect-video w-full bg-black">
+          <iframe
+            id="ytPlayer"
+            class="w-full h-full"
+            src="https://www.youtube.com/embed/aqz-KE-bpKQ"
+            title="YouTube video player"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </div>
+        <div class="p-4 flex items-center justify-between gap-3">
+          <div>
+            <div id="ytCurrentTitle" class="text-sm font-extrabold">Big Buck Bunny (60fps 4K)</div>
+            <div class="text-xs text-slate-400">معاينة داخلية — بدون مغادرة التطبيق</div>
+          </div>
+          <button id="saveCurrentYtBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">
+            حفظ في السجل
+          </button>
+        </div>
+      </div>
+
+      <!-- قائمة مقاطع مختارة -->
+      <div id="ytCardsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- تبويب السجل -->
+    <section id="historyTab" class="hidden space-y-3">
+      <h3 class="text-base font-extrabold">سجل التحميلات والمحفوظات</h3>
+      <div id="historyList" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- نافذة الإعلان المكافئ (+2 تحميل) -->
+  <div id="adModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+    <div class="max-w-sm w-full rounded-3xl bg-slate-900 border border-slate-700 p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-400/15 text-amber-300 flex items-center justify-center text-2xl font-black">▶</div>
+      <h3 class="text-lg font-black">إعلان مكافأة</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">أكمل مشاهدة الإعلان لتحصل على <strong class="text-emerald-400">رصيد تحميل فيديوهين (+2)</strong>.</p>
+      <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+        <div id="adProgressBar" class="h-full w-0 bg-emerald-400 transition-all duration-200"></div>
+      </div>
+      <div id="adTimerText" class="text-xs font-bold text-slate-400 tabular-nums">اضغط للبدء (5 ثوانٍ)</div>
+      <div class="flex gap-2 pt-1">
+        <button id="cancelAdBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-slate-800 text-xs font-bold cursor-pointer">إلغاء</button>
+        <button id="startAdBtn" type="button" class="flex-1 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-black cursor-pointer">بدء الإعلان</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شريط سفلي للتنقل -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#090d16]/95 backdrop-blur-md border-t border-slate-800">
+    <div class="max-w-4xl mx-auto px-6 py-2.5 grid grid-cols-2 gap-4 text-center text-xs font-extrabold">
+      <button id="navHomeBtn" type="button" class="py-2 rounded-2xl bg-emerald-500/15 text-emerald-300 cursor-pointer">الرئيسية ويوتيوب</button>
+      <button id="navHistoryBtn" type="button" class="py-2 rounded-2xl text-slate-400 hover:text-white cursor-pointer">السجل (<span id="historyCount">0</span>)</button>
+    </div>
+  </nav>
+
+  <script>
+    const KEY = 'mawja_quota_v1';
+    const TRIAL_DAYS = 7;
+
+    const YT_VIDEOS = [
+      { id: 'aqz-KE-bpKQ', title: 'Big Buck Bunny (60fps 4K)', tag: 'تجريبي' },
+      { id: 'ysz5S6PUM-U', title: 'YouTube API Demo Clip', tag: 'تقني' },
+      { id: 'jNQXAC9IVRw', title: 'Me at the zoo (Classic)', tag: 'أرشيف' },
+    ];
+
+    let state = {
+      trialEndsAt: Date.now() + TRIAL_DAYS * 86400000,
+      credits: 0,
+      history: [],
+    };
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEY));
+        if (saved && saved.trialEndsAt) state = { ...state, ...saved };
+      } catch {}
+      saveState();
+    }
+    function saveState() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
+
+    function isTrialActive() {
+      return Date.now() < state.trialEndsAt;
+    }
+
+    function renderUI() {
+      const daysLeft = Math.max(0, Math.ceil((state.trialEndsAt - Date.now()) / 86400000));
+      document.getElementById('quotaSubtitle').textContent = isTrialActive()
+        ? `فترة مجانية نشطة (متبقي ${daysLeft} يوم)`
+        : 'انتهت الفترة المجانية — استخدم الإعلانات للتحميل';
+      document.getElementById('creditsBadge').textContent = state.credits;
+      document.getElementById('historyCount').textContent = state.history.length;
+
+      document.getElementById('historyList').innerHTML = state.history.length
+        ? state.history.map(h => `
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 flex items-center justify-between gap-3 text-xs">
+            <div class="truncate">
+              <div class="font-bold text-white truncate">${h.title}</div>
+              <div class="text-slate-400">${h.type} • ${h.time}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-bold shrink-0">${h.mode}</span>
+          </div>
+        `).join('')
+        : '<div class="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center text-xs text-slate-400">لا توجد عناصر محفوظة بعد.</div>';
+    }
+
+    function renderYtCards() {
+      document.getElementById('ytCardsGrid').innerHTML = YT_VIDEOS.map(v => `
+        <button type="button" onclick="selectVideo('${v.id}', '${v.title.replace(/'/g, '')}')" class="text-right rounded-2xl bg-slate-900 hover:bg-slate-800/90 border border-slate-800 p-3.5 transition cursor-pointer space-y-1">
+          <div class="text-[10px] font-bold text-rose-400">${v.tag}</div>
+          <div class="text-xs font-extrabold text-white line-clamp-2">${v.title}</div>
+        </button>
+      `).join('');
+    }
+
+    function selectVideo(id, title) {
+      document.getElementById('ytPlayer').src = `https://www.youtube.com/embed/${id}`;
+      document.getElementById('ytCurrentTitle').textContent = title;
+    }
+
+    function recordDownload(title, mode) {
+      state.history.unshift({
+        title,
+        type: 'وسائط',
+        mode,
+        time: new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' }),
+      });
+      saveState();
+      renderUI();
+    }
+
+    document.getElementById('requestDownloadBtn').addEventListener('click', () => {
+      const url = document.getElementById('mediaUrlInput').value.trim() || 'مقطع سريع';
+      if (isTrialActive()) {
+        recordDownload(url, 'مجاني');
+        document.getElementById('statusText').textContent = 'تمت إضافة الطلب ضمن الفترة المجانية.';
+        return;
+      }
+      if (state.credits > 0) {
+        state.credits -= 1;
+        saveState();
+        recordDownload(url, 'رصيد إعلان');
+        document.getElementById('statusText').textContent = `تم الخصم بنجاح. الرصيد المتبقي: ${state.credits}`;
+        renderUI();
+        return;
+      }
+      openAdModal();
+    });
+
+    document.getElementById('saveCurrentYtBtn').addEventListener('click', () => {
+      const title = document.getElementById('ytCurrentTitle').textContent;
+      recordDownload(title, 'يوتيوب');
+      document.getElementById('statusText').textContent = 'تم حفظ المقطع في السجل.';
+    });
+
+    // منطق الإعلان المكافئ التجريبي (+2 رصيد)
+    let adInterval = null;
+    function openAdModal() {
+      const m = document.getElementById('adModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('adProgressBar').style.width = '0%';
+      document.getElementById('adTimerText').textContent = 'اضغط للبدء (5 ثوانٍ)';
+      document.getElementById('startAdBtn').disabled = false;
+    }
+    function closeAdModal() {
+      clearInterval(adInterval);
+      const m = document.getElementById('adModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    document.getElementById('watchAdTopBtn').addEventListener('click', openAdModal);
+    document.getElementById('openAdModalBtn').addEventListener('click', openAdModal);
+    document.getElementById('cancelAdBtn').addEventListener('click', closeAdModal);
+
+    document.getElementById('startAdBtn').addEventListener('click', () => {
+      const btn = document.getElementById('startAdBtn');
+      btn.disabled = true;
+      let sec = 5;
+      document.getElementById('adProgressBar').style.width = '100%';
+      document.getElementById('adTimerText').textContent = `متبقي ${sec} ثوانٍ...`;
+      adInterval = setInterval(() => {
+        sec -= 1;
+        if (sec > 0) {
+          document.getElementById('adTimerText').textContent = `متبقي ${sec} ثوانٍ...`;
+        } else {
+          clearInterval(adInterval);
+          state.credits += 2;
+          saveState();
+          renderUI();
+          closeAdModal();
+          document.getElementById('statusText').textContent = 'مبروك! أُضيف (+2) رصيد تحميل.';
+        }
+      }, 1000);
+    });
+
+    // التنقل بين التبويبات
+    document.getElementById('navHomeBtn').addEventListener('click', () => {
+      document.getElementById('youtubeTab').classList.remove('hidden');
+      document.getElementById('historyTab').classList.add('hidden');
+      document.getElementById('navHomeBtn').className = 'py-2 rounded-2xl bg-emerald-500/15 text-emerald-300 cursor-pointer';
+      document.getElementById('navHistoryBtn').className = 'py-2 rounded-2xl text-slate-400 hover:text-white cursor-pointer';
+    });
+    document.getElementById('navHistoryBtn').addEventListener('click', () => {
+      document.getElementById('youtubeTab').classList.add('hidden');
+      document.getElementById('historyTab').classList.remove('hidden');
+      document.getElementById('navHistoryBtn').className = 'py-2 rounded-2xl bg-emerald-500/15 text-emerald-300 cursor-pointer';
+      document.getElementById('navHomeBtn').className = 'py-2 rounded-2xl text-slate-400 hover:text-white cursor-pointer';
+    });
+
+    loadState();
+    renderYtCards();
+    renderUI();
+  </script>
+</body>
+</html>
